@@ -1,12 +1,49 @@
 local loadModule = VFS and VFS.Include or dofile
-local HistoryBuffer = loadModule("LuaUI/Include/bar_learning_coach/history_buffer.lua")
-local EnergyStall = loadModule("LuaUI/Include/bar_learning_coach/energy_stall.lua")
-local SnapshotCollector = loadModule("LuaUI/Include/bar_learning_coach/snapshot_collector.lua")
+local HistoryBuffer = loadModule("LuaUI/Include/bar_replay_coach/history_buffer.lua")
+local EnergyStall = loadModule("LuaUI/Include/bar_replay_coach/energy_stall.lua")
+
+local function numberOrNil(value)
+	if type(value) == "number" and value == value and value > -math.huge and value < math.huge then
+		return value
+	end
+	return nil
+end
+
+local function normalize(rawSnapshot)
+	local rawEnergy = type(rawSnapshot) == "table"
+		and type(rawSnapshot.resources) == "table"
+		and type(rawSnapshot.resources.energy) == "table"
+		and rawSnapshot.resources.energy
+		or {}
+	return {
+		gameTime = numberOrNil(rawSnapshot and rawSnapshot.gameTime),
+		energy = {
+			current = numberOrNil(rawEnergy.current),
+			storage = numberOrNil(rawEnergy.storage),
+			pull = numberOrNil(rawEnergy.pull),
+			income = numberOrNil(rawEnergy.income),
+			expense = numberOrNil(rawEnergy.expense),
+		},
+	}
+end
 
 local function createCollector(config)
 	local history = HistoryBuffer.new(20)
 	local detector = EnergyStall.new(config)
-	return SnapshotCollector.new(history, detector), history
+	local collector = {
+		history = history,
+		detector = detector,
+	}
+	function collector:record(rawSnapshot)
+		local normalized = normalize(rawSnapshot)
+		self.history:push(normalized)
+		return self.detector:evaluate(normalized, self.history)
+	end
+	function collector:reset()
+		self.history:clear()
+		self.detector:resetLifecycle(true)
+	end
+	return collector, history
 end
 
 local function snapshot(time, current, storage, pull, income, expense)

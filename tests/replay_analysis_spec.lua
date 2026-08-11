@@ -1,15 +1,15 @@
 local loadModule = VFS and VFS.Include or dofile
-local ReplayContext = loadModule("LuaUI/Include/bar_learning_coach/replay_context.lua")
-local HistoryBuffer = loadModule("LuaUI/Include/bar_learning_coach/history_buffer.lua")
-local EnergyStall = loadModule("LuaUI/Include/bar_learning_coach/energy_stall.lua")
-local EpisodeAggregator = loadModule("LuaUI/Include/bar_learning_coach/episode_aggregator.lua")
-local IssueRanker = loadModule("LuaUI/Include/bar_learning_coach/issue_ranker.lua")
-local TrainingTaskSelector = loadModule("LuaUI/Include/bar_learning_coach/training_task_selector.lua")
-local ReplayReport = loadModule("LuaUI/Include/bar_learning_coach/replay_report.lua")
-local ReplayReportPresentation = loadModule("LuaUI/Include/bar_learning_coach/replay_report_presentation.lua")
-local ReplaySession = loadModule("LuaUI/Include/bar_learning_coach/replay_session.lua")
+local ReplayContext = loadModule("LuaUI/Include/bar_replay_coach/replay_context.lua")
+local HistoryBuffer = loadModule("LuaUI/Include/bar_replay_coach/history_buffer.lua")
+local EnergyStall = loadModule("LuaUI/Include/bar_replay_coach/energy_stall.lua")
+local EpisodeAggregator = loadModule("LuaUI/Include/bar_replay_coach/episode_aggregator.lua")
+local IssueRanker = loadModule("LuaUI/Include/bar_replay_coach/issue_ranker.lua")
+local TrainingTaskSelector = loadModule("LuaUI/Include/bar_replay_coach/training_task_selector.lua")
+local ReplayReport = loadModule("LuaUI/Include/bar_replay_coach/replay_report.lua")
+local ReplayReportPresentation = loadModule("LuaUI/Include/bar_replay_coach/replay_report_presentation.lua")
+local ReplaySession = loadModule("LuaUI/Include/bar_replay_coach/replay_session.lua")
 local fixturePath = VFS
-	and "LuaUI/Include/bar_learning_coach/tests/replay_fixtures.lua"
+	and "LuaUI/Include/bar_replay_coach/tests/replay_fixtures.lua"
 	or "tests/replay_fixtures.lua"
 local Fixtures = loadModule(fixturePath)
 
@@ -201,7 +201,8 @@ describe("replay analysis", function()
 		local report = session:finish("Player")
 
 		assert.is_nil(report.primaryIssue)
-		assert(report.limitations[4]:find("API") ~= nil)
+		local limitations = table.concat(report.limitations, "\n")
+		assert(limitations:find("API") ~= nil)
 	end)
 
 	it("builds a presentation with one issue and one next task", function()

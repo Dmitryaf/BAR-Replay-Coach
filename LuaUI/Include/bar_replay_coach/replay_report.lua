@@ -1,9 +1,9 @@
 local ReplayReport = {}
 
 local EXPLANATIONS = {
-	energy_stall = "Данные подтверждают длительный дефицит энергии. Он совпал с потерей темпа, но отчёт не доказывает, что это определило результат матча.",
-	factory_idle = "Первая Bot Lab подтверждённо простаивала дольше контрольного порога. Соседние эпизоды могли увеличить потерю темпа, но данные не доказывают прямую причинность.",
-	late_expansion = "В рамках текущего тренировочного сценария первое расширение произошло позднее контрольного окна. Этот порог не переносится на другие карты или lessons.",
+	energy_stall = "Длительный дефицит энергии совпал с потерей темпа производства.",
+	factory_idle = "Первая Bot Lab простаивала дольше контрольного времени и не выпускала юнитов.",
+	late_expansion = "Первое расширение завершилось позднее контрольного времени поддерживаемого сценария.",
 }
 
 local function copy(value)
@@ -30,29 +30,27 @@ function ReplayReport.build(context, state, ranking, trainingTask, playerName)
 		summary = "Replay не относится к поддерживаемому контексту."
 	elseif state.contextStatus ~= "supported" then
 		status = "insufficient_data"
-		summary = "Недостаточно данных для подтверждения replay context: "
-			.. tostring(state.contextReason or "context unavailable") .. "."
+		summary = "Недостаточно данных для определения поддерживаемого сценария."
 	elseif supportedSamples < context.thresholds.minimumSupportedSamples then
 		status = "insufficient_data"
-		summary = "Недостаточно подтверждённых observations: нужно не менее "
+		summary = "Недостаточно подтверждённых наблюдений: нужно не менее "
 			.. tostring(context.thresholds.minimumSupportedSamples) .. "."
 	elseif primaryIssue == nil then
 		status = "no_significant_issue"
 	end
 
 	local limitations = {
-		"Анализ ограничен replay, выбранным team и одним exact context.",
-		"Отчёт показывает последовательность наблюдений, а не доказанную причину результата матча.",
-		"Контрольные пороги provisional и не являются универсальными таймингами BAR.",
+		"Отчёт относится к выбранному игроку и поддерживаемому сценарию.",
+		"Вывод основан на подтверждённых эпизодах этого реплея.",
 	}
 	if unknownSamples > 0 then
-		limitations[#limitations + 1] = "Часть snapshots исключена из-за неполных или неизвестных API-данных."
+		limitations[#limitations + 1] = "Часть наблюдений исключена из-за неполных данных BAR."
 	end
 
 	return {
 		kind = "replay_coaching_report",
 		status = status,
-		playerName = playerName or (state.teamID and ("Team " .. tostring(state.teamID)) or "Unknown team"),
+		playerName = playerName or (state.teamID and ("Команда " .. tostring(state.teamID)) or "Игрок не выбран"),
 		teamID = state.teamID,
 		mapName = context.mapName,
 		faction = context.faction,

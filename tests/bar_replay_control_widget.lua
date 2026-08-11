@@ -2,7 +2,7 @@ local widget = widget
 
 function widget:GetInfo()
 	return {
-		name = "BAR Learning Coach Replay Control",
+		name = "BAR Replay Coach Runtime Control",
 		desc = "Keeps research replay playback at 1x and clears the initial pause",
 		author = "Dmitry Afonasenko",
 		date = "2026-07-23",
@@ -25,13 +25,13 @@ function widget:Update(dt)
 	if not speedRequested and type(Spring.SendCommands) == "function" then
 		speedRequested = true
 		Spring.SendCommands("setspeed 1")
-		Spring.Echo("[BAR Learning Coach Replay Control] speed=1 requested")
+		Spring.Echo("[BAR Replay Coach Runtime Control] speed=1 requested")
 	end
 
 	local gameTime = type(Spring.GetGameSeconds) == "function" and Spring.GetGameSeconds() or nil
 	if not unpauseRequested and gameTime == 0 and type(Spring.SendCommands) == "function" then
 		unpauseRequested = true
 		Spring.SendCommands("pause")
-		Spring.Echo("[BAR Learning Coach Replay Control] unpause requested")
+		Spring.Echo("[BAR Replay Coach Runtime Control] unpause requested")
 	end
 end

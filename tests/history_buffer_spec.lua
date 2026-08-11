@@ -1,5 +1,5 @@
 local loadModule = VFS and VFS.Include or dofile
-local HistoryBuffer = loadModule("LuaUI/Include/bar_learning_coach/history_buffer.lua")
+local HistoryBuffer = loadModule("LuaUI/Include/bar_replay_coach/history_buffer.lua")
 
 describe("HistoryBuffer", function()
 	it("keeps a fixed number of newest values", function()

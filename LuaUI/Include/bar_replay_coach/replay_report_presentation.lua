@@ -8,7 +8,7 @@ local EPISODE_LABELS = {
 
 local function formatTime(seconds)
 	if type(seconds) ~= "number" then
-		return "unknown"
+		return "неизвестно"
 	end
 	local rounded = math.max(0, math.floor(seconds + 0.5))
 	return string.format("%02d:%02d", math.floor(rounded / 60), rounded % 60)
@@ -20,9 +20,9 @@ function ReplayReportPresentation.lines(report)
 	end
 	local lines = {
 		"BAR Replay Coach",
-		"Игрок: " .. tostring(report.playerName or "Unknown team"),
-		"Карта: " .. tostring(report.mapName or "unknown"),
-		"Фракция: " .. tostring(report.faction or "unknown"),
+		"Игрок: " .. tostring(report.playerName or "не выбран"),
+		"Карта: " .. tostring(report.mapName or "неизвестна"),
+		"Фракция: " .. tostring(report.faction or "неизвестна"),
 		"",
 		"Главная проблема",
 		tostring(report.summary or "Недостаточно данных."),

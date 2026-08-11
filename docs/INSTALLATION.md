@@ -1,19 +1,16 @@
 # Установка BAR Replay Coach
 
-Install-скрипт устанавливает два выключенных по умолчанию production widgets:
-
-- **BAR Replay Coach** — основной replay-analysis режим;
-- **BAR Learning Coach** — отдельный экспериментальный opening practice.
-
 ## Требования
 
-- Windows PowerShell 5.1 или PowerShell 7+ для install/uninstall scripts.
-- Node.js с npm и Lua 5.1, доступный как команда `lua`, для локальной проверки репозитория.
-- Replay в узком context: `Ravaged Remake v1.2`, Cortex, Cortex Bot Lab.
+- Windows PowerShell 5.1 или PowerShell 7+;
+- установленный Beyond All Reason;
+- replay на `Ravaged Remake v1.2` за Cortex с первой Cortex Bot Lab.
 
-Откройте BAR launcher и выберите **Open install directory**. Это BAR data directory, который нужно передать в `-BarDataDir`. Следующие команды выполняются из корня clone репозитория.
+Откройте BAR launcher и выберите **Open install directory**. Полученный каталог нужно передать в `-BarDataDir`.
 
 ## Установка или обновление
+
+Выполните из корня репозитория:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -21,11 +18,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -BarDataDir "C:\path\to\Beyond-All-Reason"
 ```
 
-Повторный запуск обновляет оба entrypoints и production helpers. Tests, build-power modules и replay research harnesses не устанавливаются. Единый allowlist хранится в `scripts/production-files.psd1`.
+Повторный запуск обновляет BAR Replay Coach и удаляет только известные устаревшие файлы предыдущих версий. Другие пользовательские виджеты и неизвестные файлы сохраняются.
 
-## Выбор team для replay
+## Выбор игрока
 
-Создайте в BAR data directory файл `LuaUI/Config/bar_replay_coach.lua`:
+Создайте в каталоге данных BAR файл `LuaUI/Config/bar_replay_coach.lua`:
 
 ```lua
 return {
@@ -33,29 +30,25 @@ return {
 }
 ```
 
-Замените `0` на engine team ID анализируемого игрока. Если config отсутствует или team неверен, панель показывает доступные пары `teamID=player`. После изменения config перезагрузите LuaUI или replay. Выбор сохраняется внутри одной analysis session; смена team начинает новую session без старых episodes.
+Замените `0` на `teamID` анализируемого игрока. Если значение не задано или команда недоступна, панель покажет список `teamID=player`. После изменения файла перезагрузите LuaUI или replay.
 
-## Запуск Replay Coach
+## Получение отчёта
 
-1. Откройте replay в BAR.
+1. Откройте replay и оставьте скорость воспроизведения `1x`.
 2. Через Widget Selector (`F11`) включите **BAR Replay Coach**.
-3. Проверьте в панели выбранный team и статус `supported`/`analyzing`.
+3. Проверьте выбранного игрока и состояние `analyzing`.
 4. Досмотрите replay до конца или выполните `/luaui replaycoach report`.
-5. Используйте `/luaui replaycoach hide` и `/luaui replaycoach show`, чтобы скрыть или вернуть панель без остановки analysis session.
+5. Сохраните показанную тренировочную задачу до выхода из replay.
 
-Report остаётся в панели, кратко дублируется в `infolog.txt` и сохраняется через стандартный widget config mechanism. В обычном матче Replay Coach показывает нейтральный `unsupported_mode` и не собирает анализ.
-
-## Opening practice
-
-Для прежнего experiment включите **BAR Learning Coach**. Он работает только со своей live opening/recovery-card и не участвует в replay report. Подробности текущего lesson находятся в [opening-шпаргалке](OPENING_GUIDE.md).
+Краткая копия отчёта записывается в `infolog.txt`. Команды `/luaui replaycoach hide` и `/luaui replaycoach show` скрывают и возвращают панель без остановки анализа.
 
 ## Проверка репозитория
 
-```powershell
-npm run check
-```
+Для разработки нужны Node.js, npm и совместимая с Lua 5.1 команда `lua`:
 
-Команда запускает standalone suite через `lua tests/run.lua`. Если Windows execution policy блокирует `npm.ps1`, используйте `npm.cmd run check`.
+```powershell
+npm.cmd run check
+```
 
 ## Удаление
 
@@ -65,17 +58,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -BarDataDir "C:\path\to\Beyond-All-Reason"
 ```
 
-Скрипт удаляет только управляемые entrypoints/helpers и старый debug-entrypoint. Общий `LuaUI/Include`, другие custom widgets, неизвестные файлы и пользовательский `LuaUI/Config/bar_replay_coach.lua` сохраняются. Повторное удаление безопасно.
+Скрипт удаляет только файлы, принадлежащие BAR Replay Coach, и сохраняет пользовательский `LuaUI/Config/bar_replay_coach.lua`.
 
-## Ручной fallback
+## Ручная установка
 
-Если скрипт запустить невозможно, скопируйте entrypoints и helpers из `scripts/production-files.psd1` в соответствующие BAR `LuaUI/Widgets` и `LuaUI/Include/bar_learning_coach`. Production manifest является единственным списком файлов; research/build-power modules вручную не копируйте.
+Если скрипт запустить невозможно, скопируйте виджет и рабочие модули из `scripts/production-files.psd1` в каталоги BAR `LuaUI/Widgets` и `LuaUI/Include/bar_replay_coach`. Этот файл является единственным списком поставки.
 
-## Troubleshooting
+## Решение проблем
 
 - `unsupported_mode`: открыт обычный матч, а не replay.
-- `team_not_selected`: создайте config и выберите team из списка панели.
-- `team_unavailable`: указан отсутствующий team или Gaia.
-- `unsupported`: карта или faction не входят в первый context.
-- `temporarily_unavailable`: нужные API-данные неизвестны; Coach намеренно не превращает это в проблему игрока.
-- Report не появился автоматически: выполните `/luaui replaycoach report` до закрытия replay.
+- `team_not_selected`: создайте файл настройки и выберите команду из списка панели.
+- `team_unavailable`: указана отсутствующая команда или Gaia.
+- `unsupported`: карта или фракция не входят в поддерживаемый сценарий.
+- `temporarily_unavailable`: необходимые данные BAR временно недоступны.
+- Отчёт не появился автоматически: выполните `/luaui replaycoach report` до закрытия replay.

@@ -1,12 +1,26 @@
 @{
     EntryPoints = @(
         'bar_replay_coach.lua'
-        'bar_learning_coach.lua'
     )
     LegacyEntryPoints = @(
+        'bar_learning_coach.lua'
         'bar_learning_coach_debug.lua'
     )
     Helpers = @(
+        'energy_stall.lua'
+        'episode_aggregator.lua'
+        'history_buffer.lua'
+        'issue_ranker.lua'
+        'replay_context.lua'
+        'replay_observation.lua'
+        'replay_collector.lua'
+        'replay_report.lua'
+        'replay_report_presentation.lua'
+        'replay_session.lua'
+        'training_task_selector.lua'
+    )
+    LegacyHelperDirectory = 'bar_learning_coach'
+    LegacyHelpers = @(
         'coach_presentation.lua'
         'energy_stall.lua'
         'energy_stall_recommendation.lua'

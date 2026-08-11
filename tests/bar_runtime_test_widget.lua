@@ -2,8 +2,8 @@ local widget = widget
 
 function widget:GetInfo()
 	return {
-		name = "BAR Learning Coach Tests",
-		desc = "Runs BAR Learning Coach domain specs in the Recoil Lua runtime",
+		name = "BAR Replay Coach Tests",
+		desc = "Runs BAR Replay Coach domain specs in the Recoil Lua runtime",
 		author = "Dmitry Afonasenko",
 		date = "2026-07-21",
 		license = "GPL-2.0-or-later",
@@ -12,10 +12,10 @@ function widget:GetInfo()
 	}
 end
 
-local SPEC_ROOT = "LuaUI/Include/bar_learning_coach/tests/"
+local SPEC_ROOT = "LuaUI/Include/bar_replay_coach/tests/"
 
 local function echo(message)
-	Spring.Echo("[BAR Learning Coach Tests] " .. message)
+	Spring.Echo("[BAR Replay Coach Tests] " .. message)
 end
 
 local function createHarness()
@@ -88,15 +88,7 @@ function widget:Initialize()
 	local harness = createHarness()
 	harness.run(SPEC_ROOT .. "history_buffer_spec.lua")
 	harness.run(SPEC_ROOT .. "energy_stall_spec.lua")
-	harness.run(SPEC_ROOT .. "energy_stall_recommendation_spec.lua")
-	harness.run(SPEC_ROOT .. "build_power_adapter_spec.lua")
-	harness.run(SPEC_ROOT .. "build_power_snapshot_spec.lua")
-	harness.run(SPEC_ROOT .. "opening_context_spec.lua")
-	harness.run(SPEC_ROOT .. "opening_progress_spec.lua")
-	harness.run(SPEC_ROOT .. "coach_presentation_spec.lua")
-	harness.run(SPEC_ROOT .. "opening_adapter_spec.lua")
-	harness.run(SPEC_ROOT .. "opening_tracker_spec.lua")
-	harness.run(SPEC_ROOT .. "replay_opening_collector_spec.lua")
+	harness.run(SPEC_ROOT .. "replay_collector_spec.lua")
 	harness.run(SPEC_ROOT .. "replay_observation_spec.lua")
 	harness.run(SPEC_ROOT .. "replay_analysis_spec.lua")
 	harness.run(SPEC_ROOT .. "replay_widget_contract_spec.lua")
@@ -104,6 +96,6 @@ function widget:Initialize()
 	local successes, failures = harness.result()
 	echo(string.format("%d successes / %d failures", successes, failures))
 	if failures > 0 then
-		error("BAR Learning Coach domain specs failed")
+		error("BAR Replay Coach domain specs failed")
 	end
 end

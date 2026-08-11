@@ -1,5 +1,5 @@
 local loadModule = VFS and VFS.Include or dofile
-local ReplayOpeningCollector = loadModule("LuaUI/Include/bar_learning_coach/replay_opening_collector.lua")
+local ReplayCollector = loadModule("LuaUI/Include/bar_replay_coach/replay_collector.lua")
 
 local unitDefs = {
 	[1] = {
@@ -25,7 +25,7 @@ local unitDefs = {
 	},
 }
 
-describe("replay opening collector", function()
+describe("replay collector", function()
 	it("reads only the configured target team and keeps exact unit names", function()
 		local requestedTeamID = nil
 		local spring = {
@@ -55,7 +55,7 @@ describe("replay opening collector", function()
 			end,
 		}
 
-		local snapshot = ReplayOpeningCollector.new(spring, unitDefs, 4):collect(120, 3600)
+		local snapshot = ReplayCollector.new(spring, unitDefs, 4):collect(120, 3600)
 
 		assert.are.equal(4, requestedTeamID)
 		assert.are.equal(true, snapshot.unitListKnown)
@@ -83,7 +83,7 @@ describe("replay opening collector", function()
 			GetUnitIsBeingBuilt = function() return false end,
 		}
 
-		local snapshot = ReplayOpeningCollector.new(spring, unitDefs, 4):collect(5, 150)
+		local snapshot = ReplayCollector.new(spring, unitDefs, 4):collect(5, 150)
 
 		assert.are.equal(1, snapshot.unknownUnitCount)
 		assert.are.equal(false, snapshot.units[2].definitionKnown)
@@ -100,7 +100,7 @@ describe("replay opening collector", function()
 			end,
 		}
 
-		local snapshot = ReplayOpeningCollector.new(spring, unitDefs, nil):collect(5, 150)
+		local snapshot = ReplayCollector.new(spring, unitDefs, nil):collect(5, 150)
 
 		assert.are.equal("target team id unavailable", snapshot.reason)
 		assert.are.equal(false, snapshot.unitListKnown)
@@ -113,7 +113,7 @@ describe("replay opening collector", function()
 			GetTeamUnits = function() error("not visible") end,
 		}
 
-		local snapshot = ReplayOpeningCollector.new(spring, unitDefs, 4):collect(5, 150)
+		local snapshot = ReplayCollector.new(spring, unitDefs, 4):collect(5, 150)
 
 		assert.are.equal(false, snapshot.resources.metal.known)
 		assert.are.equal(false, snapshot.resources.energy.known)
@@ -132,7 +132,7 @@ describe("replay opening collector", function()
 			GetUnitPosition = function() return 10, 2, 20 end,
 		}
 
-		local item = ReplayOpeningCollector.new(spring, unitDefs, 4):describeUnit(50, 3)
+		local item = ReplayCollector.new(spring, unitDefs, 4):describeUnit(50, 3)
 
 		assert.are.equal(false, queried)
 		assert.are.equal("armlab", item.name)

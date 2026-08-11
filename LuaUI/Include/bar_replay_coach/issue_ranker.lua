@@ -9,7 +9,7 @@ local TYPE_PRIORITY = {
 local SUMMARIES = {
 	energy_stall = "Продолжительный подтверждённый дефицит энергии.",
 	factory_idle = "Продолжительная потеря производственного времени первой Bot Lab.",
-	late_expansion = "Первое расширение произошло позднее контрольного окна этого lesson.",
+	late_expansion = "Первое расширение произошло позднее контрольного времени поддерживаемого сценария.",
 }
 
 local function relatedFactoryIdle(episode, episodes, relationWindow)

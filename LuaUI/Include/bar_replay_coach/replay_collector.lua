@@ -1,5 +1,5 @@
-local ReplayOpeningCollector = {}
-ReplayOpeningCollector.__index = ReplayOpeningCollector
+local ReplayCollector = {}
+ReplayCollector.__index = ReplayCollector
 
 local function finiteNumber(value)
 	return type(value) == "number"
@@ -59,15 +59,15 @@ local function definition(unitDefs, unitDefID)
 	return type(unitDef) == "table" and unitDef or nil
 end
 
-function ReplayOpeningCollector.new(springApi, unitDefs, targetTeamID)
+function ReplayCollector.new(springApi, unitDefs, targetTeamID)
 	return setmetatable({
 		spring = springApi or {},
 		unitDefs = unitDefs,
 		targetTeamID = finiteNumber(targetTeamID) and targetTeamID or nil,
-	}, ReplayOpeningCollector)
+	}, ReplayCollector)
 end
 
-function ReplayOpeningCollector:describeUnit(unitID, suppliedUnitDefID)
+function ReplayCollector:describeUnit(unitID, suppliedUnitDefID)
 	local item = {
 		unitID = finiteNumber(unitID) and unitID or nil,
 		definitionKnown = false,
@@ -122,7 +122,7 @@ function ReplayOpeningCollector:describeUnit(unitID, suppliedUnitDefID)
 	return item
 end
 
-function ReplayOpeningCollector:collect(gameTime, gameFrame)
+function ReplayCollector:collect(gameTime, gameFrame)
 	local snapshot = {
 		targetTeamID = self.targetTeamID,
 		gameTime = finiteNumber(gameTime) and gameTime or nil,
@@ -199,4 +199,4 @@ function ReplayOpeningCollector:collect(gameTime, gameFrame)
 	return snapshot
 end
 
-return ReplayOpeningCollector
+return ReplayCollector

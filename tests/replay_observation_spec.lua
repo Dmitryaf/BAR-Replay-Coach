@@ -1,6 +1,6 @@
 local loadModule = VFS and VFS.Include or dofile
-local ReplayContext = loadModule("LuaUI/Include/bar_learning_coach/replay_context.lua")
-local ReplayObservation = loadModule("LuaUI/Include/bar_learning_coach/replay_observation.lua")
+local ReplayContext = loadModule("LuaUI/Include/bar_replay_coach/replay_context.lua")
+local ReplayObservation = loadModule("LuaUI/Include/bar_replay_coach/replay_observation.lua")
 
 local context = ReplayContext.get()
 

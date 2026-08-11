@@ -3,7 +3,7 @@ local widget = widget
 function widget:GetInfo()
 	return {
 		name = "BAR Replay Coach",
-		desc = "Finds one confirmed practice focus after a supported replay",
+		desc = "Разбирает replay и выбирает одну задачу для следующей тренировки",
 		author = "Dmitry Afonasenko",
 		date = "2026-08-02",
 		license = "GPL-2.0-or-later",
@@ -12,9 +12,9 @@ function widget:GetInfo()
 	}
 end
 
-local MODULE_ROOT = "LuaUI/Include/bar_learning_coach/"
+local MODULE_ROOT = "LuaUI/Include/bar_replay_coach/"
 local CONFIG_PATH = "LuaUI/Config/bar_replay_coach.lua"
-local ReplayOpeningCollector = VFS.Include(MODULE_ROOT .. "replay_opening_collector.lua")
+local ReplayCollector = VFS.Include(MODULE_ROOT .. "replay_collector.lua")
 local ReplayContext = VFS.Include(MODULE_ROOT .. "replay_context.lua")
 local ReplayObservation = VFS.Include(MODULE_ROOT .. "replay_observation.lua")
 local EpisodeAggregator = VFS.Include(MODULE_ROOT .. "episode_aggregator.lua")
@@ -118,7 +118,7 @@ local function teamDisplayName(teamID)
 			return safeName
 		end
 	end
-	return "Team " .. tostring(teamID)
+	return "Команда " .. tostring(teamID)
 end
 
 local function availableTeams()
@@ -188,18 +188,18 @@ local function reportLines()
 	if displayReport then
 		return ReplayReportPresentation.lines(displayReport)
 	end
-	local team = playerName and (playerName .. " (#" .. tostring(targetTeamID) .. ")") or "not selected"
+	local team = playerName and (playerName .. " (#" .. tostring(targetTeamID) .. ")") or "не выбран"
 	local lines = {
 		"BAR Replay Coach",
 		"Статус: " .. tostring(status),
-		"Team: " .. team,
+		"Игрок: " .. team,
 		"Контекст: " .. tostring(latestState and latestState.contextStatus or statusDetail or "unknown"),
 		"Подтверждённых эпизодов: " .. tostring(latestState and latestState.episodeCount or 0),
 		"Отчёт: /luaui replaycoach report",
 		"Панель: /luaui replaycoach hide | show",
 	}
 	if availableTeamsText then
-		lines[#lines + 1] = "Доступные teams: " .. availableTeamsText
+		lines[#lines + 1] = "Доступные игроки: " .. availableTeamsText
 	end
 	return lines
 end
@@ -284,7 +284,7 @@ function widget:Initialize()
 	end
 
 	playerName = teamDisplayName(targetTeamID)
-	collector = ReplayOpeningCollector.new(Spring, UnitDefs, targetTeamID)
+	collector = ReplayCollector.new(Spring, UnitDefs, targetTeamID)
 	session = ReplaySession.new(context, dependencies())
 	displayReport = nil
 	active = true
