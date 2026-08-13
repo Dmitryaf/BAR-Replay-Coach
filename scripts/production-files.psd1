@@ -2,6 +2,7 @@
     EntryPoints = @(
         'bar_replay_coach.lua'
     )
+    # These files are not installed. Updates remove them from older Opening Coach installations.
     LegacyEntryPoints = @(
         'bar_learning_coach.lua'
         'bar_learning_coach_debug.lua'
@@ -20,6 +21,7 @@
         'training_task_selector.lua'
     )
     LegacyHelperDirectory = 'bar_learning_coach'
+    # These files are not installed. They remain listed only for safe cleanup during update or uninstall.
     LegacyHelpers = @(
         'coach_presentation.lua'
         'energy_stall.lua'

@@ -15,14 +15,14 @@ flowchart LR
 
 The report contains one main problem, up to three supporting episodes, a short explanation, and one training task. It does not provide live-match assistance or claim to identify the definitive cause of a loss.
 
-## Current scope
+## Current analysis coverage
 
-The current version supports one explicit context:
+Installation is not tied to a particular map, faction, or build order. The current detector profile, however, is deliberately calibrated for one explicit replay context:
 
 - replay analysis only;
 - one manually selected team;
 - `Ravaged Remake v1.2`;
-- Cortex with the first Cortex Bot Lab (`corlab`);
+- Cortex where the first factory is a Cortex Bot Lab (`corlab`);
 - sustained energy stalls, sustained first-factory idle time, and late first expansion;
 - replay speed `1x`.
 
@@ -57,7 +57,7 @@ The repository does not currently contain a verified screenshot of the report. A
 docs/images/replay-report.png
 ```
 
-Place it below the opening flow in this README. The image should show the main problem, supporting episodes, and next training goal; it should be a real runtime result, not a mockup.
+Place it below the analysis flow in this README. The image should show the main problem, supporting episodes, and next training goal; it should be a real runtime result, not a mockup.
 
 ## Development
 

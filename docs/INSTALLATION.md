@@ -3,8 +3,9 @@
 ## Требования
 
 - Windows PowerShell 5.1 или PowerShell 7+;
-- установленный Beyond All Reason;
-- replay на `Ravaged Remake v1.2` за Cortex с первой Cortex Bot Lab.
+- установленный Beyond All Reason.
+
+Установка виджета не зависит от карты, фракции или порядка строительства. Текущая версия анализа откалибрована для одного ограниченного сценария: replay на `Ravaged Remake v1.2` за Cortex, где первой фабрикой была Cortex Bot Lab (`corlab`). В других сценариях виджет должен показать нейтральное состояние `unsupported`, а не придумывать вывод.
 
 Откройте BAR launcher и выберите **Open install directory**. Полученный каталог нужно передать в `-BarDataDir`.
 
@@ -69,6 +70,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 - `unsupported_mode`: открыт обычный матч, а не replay.
 - `team_not_selected`: создайте файл настройки и выберите команду из списка панели.
 - `team_unavailable`: указана отсутствующая команда или Gaia.
-- `unsupported`: карта или фракция не входят в поддерживаемый сценарий.
+- `unsupported`: replay не входит в текущую область анализа; установка виджета при этом остаётся корректной.
 - `temporarily_unavailable`: необходимые данные BAR временно недоступны.
 - Отчёт не появился автоматически: выполните `/luaui replaycoach report` до закрытия replay.
