@@ -1,22 +1,18 @@
-# Политика безопасности
+# Security Policy
 
-## Сообщить об уязвимости
+## Report a vulnerability
 
-Не публикуйте сведения о потенциальной уязвимости в открытой задаче, обсуждении или pull request.
+Do not disclose a potential vulnerability in a public issue, discussion, or pull request.
 
-Используйте GitHub Private Vulnerability Reporting: откройте раздел **Security** этого репозитория и выберите **Report a vulnerability** либо перейдите к [форме приватного отчёта](https://github.com/Dmitryaf/BAR-educational-widget/security/advisories/new).
+Use GitHub Private Vulnerability Reporting from the repository **Security** tab by selecting **Report a vulnerability**, or open the [private report form](https://github.com/Dmitryaf/BAR-educational-widget/security/advisories/new).
 
-В отчёте укажите:
+Include:
 
-- затронутую версию или commit;
-- шаги воспроизведения и ожидаемое влияние;
-- минимальный безопасный пример, если он нужен;
-- известные способы временно снизить риск.
+- the affected version or commit;
+- reproduction steps and expected impact;
+- a minimal safe example when needed;
+- any known temporary mitigation.
 
-Не прикладывайте учётные данные, закрытые данные replay, персональные данные или другие секреты. Сопровождающий подтвердит получение и согласует дальнейшее раскрытие после оценки риска; фиксированный срок ответа не обещается.
+Do not include credentials, private replay data, personal data, or other secrets. The maintainer will confirm receipt and coordinate disclosure after assessing the risk; no fixed response time is promised.
 
-## Поддерживаемая версия
-
-Исправления безопасности рассматриваются для актуального состояния ветки `main`. Отдельные линии выпусков пока не поддерживаются.
-
-Эта политика относится только к BAR Replay Coach. Уязвимости Beyond All Reason, Recoil Engine или других сторонних компонентов следует сообщать соответствующим проектам через их собственные каналы безопасности.
+This policy covers BAR Replay Coach only. Report vulnerabilities in Beyond All Reason, Recoil Engine, or other third-party components through their own security channels.

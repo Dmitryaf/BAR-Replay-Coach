@@ -1,6 +1,11 @@
 local WIDGET_PATH = "LuaUI/Widgets/bar_replay_coach.lua"
 
 local function loadWidget(environment)
+	environment.VFS = environment.VFS or {
+		Include = function(path)
+			return dofile(path)
+		end,
+	}
 	setmetatable(environment, { __index = getfenv() })
 	if VFS and VFS.Include then
 		VFS.Include(WIDGET_PATH, environment)

@@ -3,7 +3,7 @@ local widget = widget
 function widget:GetInfo()
 	return {
 		name = "BAR Replay Coach",
-		desc = "Разбирает replay и выбирает одну задачу для следующей тренировки",
+		desc = "Reviews a replay and selects one goal for the next practice match",
 		author = "Dmitry Afonasenko",
 		date = "2026-08-02",
 		license = "GPL-2.0-or-later",
@@ -118,7 +118,7 @@ local function teamDisplayName(teamID)
 			return safeName
 		end
 	end
-	return "Команда " .. tostring(teamID)
+	return "Team " .. tostring(teamID)
 end
 
 local function availableTeams()
@@ -188,18 +188,18 @@ local function reportLines()
 	if displayReport then
 		return ReplayReportPresentation.lines(displayReport)
 	end
-	local team = playerName and (playerName .. " (#" .. tostring(targetTeamID) .. ")") or "не выбран"
+	local team = playerName and (playerName .. " (#" .. tostring(targetTeamID) .. ")") or "not selected"
 	local lines = {
 		"BAR Replay Coach",
-		"Статус: " .. tostring(status),
-		"Игрок: " .. team,
-		"Контекст: " .. tostring(latestState and latestState.contextStatus or statusDetail or "unknown"),
-		"Подтверждённых эпизодов: " .. tostring(latestState and latestState.episodeCount or 0),
-		"Отчёт: /luaui replaycoach report",
-		"Панель: /luaui replaycoach hide | show",
+		"Status: " .. tostring(status),
+		"Player: " .. team,
+		"Context: " .. tostring(latestState and latestState.contextStatus or statusDetail or "unknown"),
+		"Confirmed episodes: " .. tostring(latestState and latestState.episodeCount or 0),
+		"Report: /luaui replaycoach report",
+		"Panel: /luaui replaycoach hide | show",
 	}
 	if availableTeamsText then
-		lines[#lines + 1] = "Доступные игроки: " .. availableTeamsText
+		lines[#lines + 1] = "Available players: " .. availableTeamsText
 	end
 	return lines
 end

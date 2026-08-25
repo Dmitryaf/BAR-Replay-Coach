@@ -8,13 +8,13 @@ function TrainingTaskSelector.select(primaryIssue, context)
 		return nil
 	end
 	if primaryIssue.type == "energy_stall" then
-		return "В следующей тренировке не допускай подтверждённый дефицит энергии дольше "
-			.. tostring(context.thresholds.energyEpisodeDuration) .. " секунд."
+		return "In the next practice match, keep confirmed energy shortages under "
+			.. tostring(context.thresholds.energyEpisodeDuration) .. " seconds."
 	elseif primaryIssue.type == "factory_idle" then
-		return "В следующей тренировке не оставляй первую Bot Lab без производства дольше "
-			.. tostring(context.thresholds.factoryIdleDuration) .. " секунд."
+		return "In the next practice match, keep the first Bot Lab idle for less than "
+			.. tostring(context.thresholds.factoryIdleDuration) .. " seconds."
 	elseif primaryIssue.type == "late_expansion" then
-		return "В следующей тренировке начни первое расширение сразу после появления рабочего производства T1."
+		return "In the next practice match, start the first expansion as soon as T1 production is established."
 	end
 	return nil
 end
