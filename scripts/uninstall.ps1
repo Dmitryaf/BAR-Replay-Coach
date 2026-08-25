@@ -24,21 +24,13 @@ if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
 $productionFiles = Import-PowerShellDataFile -LiteralPath $manifestPath
 $widgetDirectory = Join-Path $barDataItem.FullName 'LuaUI\Widgets'
 $helperDirectory = Join-Path $barDataItem.FullName 'LuaUI\Include\bar_replay_coach'
-$legacyHelperDirectory = Join-Path $barDataItem.FullName `
-    (Join-Path 'LuaUI\Include' $productionFiles.LegacyHelperDirectory)
 
 $ownedFiles = @()
 foreach ($entryPointName in $productionFiles.EntryPoints) {
     $ownedFiles += Join-Path $widgetDirectory $entryPointName
 }
-foreach ($legacyName in $productionFiles.LegacyEntryPoints) {
-    $ownedFiles += Join-Path $widgetDirectory $legacyName
-}
 foreach ($helperName in $productionFiles.Helpers) {
     $ownedFiles += Join-Path $helperDirectory $helperName
-}
-foreach ($helperName in $productionFiles.LegacyHelpers) {
-    $ownedFiles += Join-Path $legacyHelperDirectory $helperName
 }
 
 Write-Host 'Removing BAR Replay Coach files:'
@@ -58,16 +50,6 @@ if (Test-Path -LiteralPath $helperDirectory -PathType Container) {
         Write-Host "  removed empty directory: $helperDirectory"
     } else {
         Write-Host "  kept directory with unowned files: $helperDirectory"
-    }
-}
-
-if (Test-Path -LiteralPath $legacyHelperDirectory -PathType Container) {
-    $remainingLegacyHelpers = @(Get-ChildItem -LiteralPath $legacyHelperDirectory -Force)
-    if ($remainingLegacyHelpers.Count -eq 0) {
-        Remove-Item -LiteralPath $legacyHelperDirectory
-        Write-Host "  removed empty legacy directory: $legacyHelperDirectory"
-    } else {
-        Write-Host "  kept legacy directory with unowned files: $legacyHelperDirectory"
     }
 }
 

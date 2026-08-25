@@ -4,7 +4,7 @@
 
 Do not disclose a potential vulnerability in a public issue, discussion, or pull request.
 
-Use GitHub Private Vulnerability Reporting from the repository **Security** tab by selecting **Report a vulnerability**, or open the [private report form](https://github.com/Dmitryaf/BAR-educational-widget/security/advisories/new).
+Use GitHub Private Vulnerability Reporting from the repository **Security** tab and select **Report a vulnerability**.
 
 Include:
 

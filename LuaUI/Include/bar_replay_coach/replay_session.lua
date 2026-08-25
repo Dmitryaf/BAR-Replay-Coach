@@ -8,31 +8,10 @@ local function finiteNumber(value)
 		and value < math.huge
 end
 
-local function findFactory(factories, unitID)
-	for i = 1, #(factories or {}) do
-		if factories[i].unitID == unitID then
-			return factories[i]
-		end
-	end
-	return nil
-end
-
-local function firstFinishedFactory(factories)
-	for i = 1, #(factories or {}) do
-		if factories[i].finished == true then
-			return factories[i]
-		end
-	end
-	return nil
-end
-
 function ReplaySession.new(context, dependencies)
 	assert(type(context) == "table", "replay context is required")
 	assert(type(dependencies) == "table", "replay dependencies are required")
-	local self = setmetatable({
-		context = context,
-		dependencies = dependencies,
-	}, ReplaySession)
+	local self = setmetatable({ context = context, dependencies = dependencies }, ReplaySession)
 	self:reset("initialized")
 	return self
 end
@@ -40,109 +19,48 @@ end
 function ReplaySession:reset(reason)
 	self.history = self.dependencies.HistoryBuffer.new(240)
 	self.energyDetector = self.dependencies.EnergyStall.new(self.context.energy)
-	self.aggregator = self.dependencies.EpisodeAggregator.new({
-		energy_stall = self.context.thresholds.energyEpisodeDuration,
-		factory_idle = self.context.thresholds.factoryIdleDuration,
-		late_expansion = 0,
-	})
+	self.intervalTracker = self.dependencies.EnergyIntervalTracker.new(
+		self.context.thresholds.shortageIntervalDuration
+	)
 	self.teamID = nil
 	self.lastGameTime = nil
-	self.firstFactoryID = nil
-	self.firstExpansionTime = nil
 	self.sampleCount = 0
 	self.supportedSamples = 0
 	self.unknownSamples = 0
 	self.contextStatus = "unknown"
 	self.contextReason = "no observations"
 	self.contextConfirmed = false
+	self.mapName = nil
 	self.finished = false
 	self.lastResetReason = reason
-	self.lastEnergyDiagnostic = nil
 end
 
 function ReplaySession:updateEnergy(observation)
 	if type(observation.energy) ~= "table" then
 		self.unknownSamples = self.unknownSamples + 1
-		self.aggregator:update("energy_stall", nil, observation.gameTime)
+		self.intervalTracker:update(nil, observation.gameTime)
 		return
 	end
-	local sample = {
-		gameTime = observation.gameTime,
-		energy = observation.energy,
-	}
+	local sample = { gameTime = observation.gameTime, energy = observation.energy }
 	self.history:push(sample)
 	local diagnostic = self.energyDetector:evaluate(sample, self.history)
-	self.lastEnergyDiagnostic = diagnostic
 	if diagnostic.state == "active" or diagnostic.state == "resolving" then
-		self.aggregator:update("energy_stall", true, observation.gameTime, {
-			startedAt = observation.gameTime - diagnostic.episodeDuration,
+		self.intervalTracker:update(true, observation.gameTime, {
+			startedAt = observation.gameTime - diagnostic.shortageDuration,
 			evidence = {
 				storageRatio = diagnostic.storageRatio,
 				deficit = diagnostic.deficit,
 			},
 		})
 	elseif diagnostic.state == "resolved" then
-		self.aggregator:update("energy_stall", false, observation.gameTime, {
+		self.intervalTracker:update(false, observation.gameTime, {
 			endedAt = observation.gameTime - self.context.energy.resolveDuration,
 		})
 	elseif diagnostic.state == "unknown" then
 		self.unknownSamples = self.unknownSamples + 1
-		self.aggregator:update("energy_stall", nil, observation.gameTime)
+		self.intervalTracker:update(nil, observation.gameTime)
 	else
-		self.aggregator:update("energy_stall", false, observation.gameTime)
-	end
-end
-
-function ReplaySession:updateFactory(observation)
-	if observation.factoryListKnown ~= true then
-		self.aggregator:update("factory_idle", nil, observation.gameTime)
-		return
-	end
-	if self.firstFactoryID == nil then
-		local first = firstFinishedFactory(observation.factories)
-		self.firstFactoryID = first and first.unitID or nil
-	end
-	if self.firstFactoryID == nil then
-		self.aggregator:update("factory_idle", false, observation.gameTime)
-		return
-	end
-
-	local factory = findFactory(observation.factories, self.firstFactoryID)
-	if factory == nil then
-		local state = observation.factoryListKnown and false or nil
-		self.aggregator:update("factory_idle", state, observation.gameTime)
-	elseif factory.finished ~= true or factory.activityKnown ~= true then
-		self.aggregator:update("factory_idle", nil, observation.gameTime)
-	else
-		self.aggregator:update("factory_idle", factory.active == false, observation.gameTime, {
-			evidence = {
-				factoryUnitID = self.firstFactoryID,
-				energyState = self.lastEnergyDiagnostic and self.lastEnergyDiagnostic.state or nil,
-				metalCurrent = observation.metal and observation.metal.current or nil,
-			},
-		})
-	end
-end
-
-function ReplaySession:updateExpansion(observation)
-	if observation.expansionMex == nil then
-		self.aggregator:update("late_expansion", nil, observation.gameTime)
-		return
-	end
-	if self.firstExpansionTime == nil and observation.expansionMex > 0 then
-		self.firstExpansionTime = observation.gameTime
-	end
-	if self.firstExpansionTime ~= nil then
-		self.aggregator:update("late_expansion", false, observation.gameTime, {
-			endedAt = self.firstExpansionTime,
-		})
-	elseif observation.gameTime > self.context.thresholds.lateExpansionTime then
-		self.aggregator:update("late_expansion", true, observation.gameTime, {
-			startedAt = self.context.thresholds.lateExpansionTime,
-			evidence = { expansionMex = observation.expansionMex },
-		})
-	else
-		self.aggregator:update("late_expansion", false, observation.gameTime)
+		self.intervalTracker:update(false, observation.gameTime)
 	end
 end
 
@@ -168,30 +86,24 @@ function ReplaySession:record(observation)
 
 	self.teamID = observation.teamID
 	self.lastGameTime = observation.gameTime
+	self.mapName = observation.mapName or self.mapName
 	self.sampleCount = self.sampleCount + 1
-	local observedContextStatus = observation.contextStatus or "unknown"
-	if observedContextStatus == "supported" then
+	local observedStatus = observation.contextStatus or "unknown"
+	if observedStatus == "supported" then
 		self.contextConfirmed = true
 		self.contextStatus = "supported"
 		self.contextReason = observation.contextReason
-	elseif observedContextStatus == "unknown" and self.contextConfirmed then
+	elseif observedStatus == "unknown" and self.contextConfirmed then
 		self.contextStatus = "supported"
-		self.contextReason = "context confirmed earlier in this timeline"
-	elseif observedContextStatus == "unsupported" then
-		self.contextStatus = "unsupported"
-		self.contextReason = observation.contextReason
+		self.contextReason = "energy analysis confirmed earlier in this timeline"
 	else
-		self.contextStatus = "unknown"
+		self.contextStatus = observedStatus
 		self.contextReason = observation.contextReason
 	end
-	if self.contextStatus ~= "supported" then
-		return self:state(resetReason), nil
+	if self.contextStatus == "supported" then
+		self.supportedSamples = self.supportedSamples + 1
+		self:updateEnergy(observation)
 	end
-
-	self.supportedSamples = self.supportedSamples + 1
-	self:updateEnergy(observation)
-	self:updateFactory(observation)
-	self:updateExpansion(observation)
 	return self:state(resetReason), nil
 end
 
@@ -204,7 +116,8 @@ function ReplaySession:state(resetReason)
 		unknownSamples = self.unknownSamples,
 		contextStatus = self.contextStatus,
 		contextReason = self.contextReason,
-		episodeCount = self.aggregator:confirmedCount(self.lastGameTime),
+		mapName = self.mapName,
+		confirmedIntervalCount = self.intervalTracker:confirmedCount(self.lastGameTime),
 		lastResetReason = resetReason or self.lastResetReason,
 		finished = self.finished,
 	}
@@ -212,20 +125,16 @@ end
 
 function ReplaySession:finish(playerName)
 	if not self.finished then
-		self.aggregator:finish(self.lastGameTime or 0)
+		self.intervalTracker:finish(self.lastGameTime or 0)
 		self.finished = true
 	end
-	local episodes = self.aggregator:getEpisodes()
-	local ranking = self.dependencies.IssueRanker.rank(
-		episodes,
-		self.context.thresholds.relationWindow
-	)
-	local trainingTask = self.dependencies.TrainingTaskSelector.select(ranking.primaryIssue, self.context)
+	local energySummary = self.dependencies.EnergyShortageSummary.build(self.intervalTracker:getIntervals())
+	local practiceGoal = self.dependencies.EnergyPracticeGoal.select(energySummary.shortage, self.context)
 	return self.dependencies.ReplayReport.build(
 		self.context,
 		self:state(),
-		ranking,
-		trainingTask,
+		energySummary,
+		practiceGoal,
 		playerName
 	)
 end

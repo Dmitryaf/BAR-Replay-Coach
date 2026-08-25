@@ -1,8 +1,8 @@
 # BAR Replay Coach
 
-BAR Replay Coach helps Beyond All Reason players review a replay and choose one focus for the next practice match.
+BAR Replay Coach finds prolonged energy shortages for one selected Beyond All Reason player while a replay runs at `1x` speed.
 
-The widget presents one main problem, up to three supporting moments, and one practice goal. It does not provide advice during a live match.
+The report shows whether a shortage was confirmed, lists up to three intervals, marks the most significant interval, and suggests one goal for the next practice match. The widget does not run during live matches.
 
 ## Install and use
 

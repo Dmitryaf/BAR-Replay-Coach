@@ -28,11 +28,25 @@ local coachRequested = false
 local reportRequested = false
 local speedRequested = false
 local postReportElapsed = 0
+local skipRequested = false
+local intervalStarted = config.startGameTime == nil
 
 function widget:Update(dt)
 	elapsed = elapsed + (dt or 0)
 	if elapsed < 1 then
 		return
+	end
+	local gameTime = type(Spring.GetGameSeconds) == "function" and Spring.GetGameSeconds() or nil
+	if not intervalStarted then
+		if type(gameTime) == "number" and gameTime > 0 and not skipRequested then
+			skipRequested = true
+			Spring.SendCommands("skip " .. tostring(config.startGameTime))
+		end
+		if type(gameTime) ~= "number" or gameTime < config.startGameTime then
+			return
+		end
+		intervalStarted = true
+		Spring.Echo("[BAR Replay Coach Runtime Control] interval started at " .. tostring(gameTime))
 	end
 
 	if not coachRequested and type(Spring.SendCommands) == "function" then
@@ -43,8 +57,9 @@ function widget:Update(dt)
 
 	if not speedRequested and type(Spring.SendCommands) == "function" then
 		speedRequested = true
-		Spring.SendCommands("setspeed 10")
-		Spring.Echo("[BAR Replay Coach Runtime Control] speed=10 requested")
+		local speed = config.speed or 10
+		Spring.SendCommands("setspeed " .. tostring(speed))
+		Spring.Echo("[BAR Replay Coach Runtime Control] speed=" .. tostring(speed) .. " requested")
 	end
 
 	if reportRequested then
@@ -55,7 +70,6 @@ function widget:Update(dt)
 		return
 	end
 
-	local gameTime = type(Spring.GetGameSeconds) == "function" and Spring.GetGameSeconds() or nil
 	if not reportRequested
 		and type(gameTime) == "number"
 		and gameTime >= (config.maxGameTime or 30)

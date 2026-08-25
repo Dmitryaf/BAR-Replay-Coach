@@ -2,236 +2,101 @@ local loadModule = VFS and VFS.Include or dofile
 local ReplayContext = loadModule("LuaUI/Include/bar_replay_coach/replay_context.lua")
 local HistoryBuffer = loadModule("LuaUI/Include/bar_replay_coach/history_buffer.lua")
 local EnergyStall = loadModule("LuaUI/Include/bar_replay_coach/energy_stall.lua")
-local EpisodeAggregator = loadModule("LuaUI/Include/bar_replay_coach/episode_aggregator.lua")
-local IssueRanker = loadModule("LuaUI/Include/bar_replay_coach/issue_ranker.lua")
-local TrainingTaskSelector = loadModule("LuaUI/Include/bar_replay_coach/training_task_selector.lua")
+local EnergyIntervalTracker = loadModule("LuaUI/Include/bar_replay_coach/energy_interval_tracker.lua")
+local EnergyShortageSummary = loadModule("LuaUI/Include/bar_replay_coach/energy_shortage_summary.lua")
+local EnergyPracticeGoal = loadModule("LuaUI/Include/bar_replay_coach/energy_practice_goal.lua")
 local ReplayReport = loadModule("LuaUI/Include/bar_replay_coach/replay_report.lua")
 local ReplayReportPresentation = loadModule("LuaUI/Include/bar_replay_coach/replay_report_presentation.lua")
 local ReplaySession = loadModule("LuaUI/Include/bar_replay_coach/replay_session.lua")
-local fixturePath = VFS
-	and "LuaUI/Include/bar_replay_coach/tests/replay_fixtures.lua"
-	or "tests/replay_fixtures.lua"
+local fixturePath = VFS and "LuaUI/Include/bar_replay_coach/tests/replay_fixtures.lua" or "tests/replay_fixtures.lua"
 local Fixtures = loadModule(fixturePath)
-
 local context = ReplayContext.get()
 
 local function newSession()
 	return ReplaySession.new(context, {
 		HistoryBuffer = HistoryBuffer,
 		EnergyStall = EnergyStall,
-		EpisodeAggregator = EpisodeAggregator,
-		IssueRanker = IssueRanker,
-		TrainingTaskSelector = TrainingTaskSelector,
+		EnergyIntervalTracker = EnergyIntervalTracker,
+		EnergyShortageSummary = EnergyShortageSummary,
+		EnergyPracticeGoal = EnergyPracticeGoal,
 		ReplayReport = ReplayReport,
 	})
 end
 
-local function reportTypes(report)
-	local types = {}
-	for i = 1, #report.supportingEpisodes do
-		types[report.supportingEpisodes[i].type] = true
-	end
-	return types
-end
-
 describe("replay analysis", function()
-	it("records one confirmed energy stall", function()
+	it("reports a confirmed prolonged energy shortage", function()
 		local session = newSession()
 		session:record(Fixtures.observation(0, { energy = Fixtures.badEnergy() }))
 		session:record(Fixtures.observation(20, { energy = Fixtures.badEnergy() }))
-		session:record(Fixtures.observation(25, { energy = Fixtures.goodEnergy() }))
-		session:record(Fixtures.observation(35, { energy = Fixtures.goodEnergy() }))
+		session:record(Fixtures.observation(30, { energy = Fixtures.badEnergy() }))
 		local report = session:finish("Player")
-
-		assert.are.equal("energy_stall", report.primaryIssue.type)
-		assert.are.equal(true, reportTypes(report).energy_stall)
+		assert.are.equal("complete", report.status)
+		assert.are.equal(1, #report.confirmedIntervals)
+		assert(report.energyShortage.mostSignificantInterval.duration >= 20)
+		assert(report.practiceGoal:find("energy shortages", 1, true) ~= nil)
 	end)
 
-	it("ignores several short energy fluctuations", function()
+	it("does not turn short fluctuations into a confirmed shortage", function()
 		local session = newSession()
 		session:record(Fixtures.observation(0, { energy = Fixtures.badEnergy() }))
 		session:record(Fixtures.observation(10, { energy = Fixtures.goodEnergy() }))
-		session:record(Fixtures.observation(20, { energy = Fixtures.badEnergy() }))
-		session:record(Fixtures.observation(30, { energy = Fixtures.goodEnergy() }))
+		session:record(Fixtures.observation(20, { energy = Fixtures.goodEnergy() }))
 		local report = session:finish("Player")
-
-		assert.is_nil(report.primaryIssue)
-		assert.are.equal("no_significant_issue", report.status)
+		assert.are.equal("no_shortage", report.status)
+		assert.is_nil(report.energyShortage)
 	end)
 
-	it("relates factory idle that continues after an energy stall", function()
+	it("reports insufficient data when energy is unavailable", function()
+		local session = newSession()
+		session:record(Fixtures.observation(0, { energy = false }))
+		session:record(Fixtures.observation(10, { energy = false }))
+		session:record(Fixtures.observation(20, { energy = false }))
+		local report = session:finish("Player")
+		assert.are.equal("insufficient_data", report.status)
+		assert.are.equal(3, session:state().unknownSamples)
+		assert.are.equal(3, #report.limitations)
+	end)
+
+	it("resets evidence when the selected team changes", function()
 		local session = newSession()
 		session:record(Fixtures.observation(0, { energy = Fixtures.badEnergy() }))
-		session:record(Fixtures.observation(20, { energy = Fixtures.badEnergy() }))
-		session:record(Fixtures.observation(25, {
-			energy = Fixtures.goodEnergy(),
-			factories = Fixtures.factory(false),
-		}))
-		session:record(Fixtures.observation(35, {
-			energy = Fixtures.goodEnergy(),
-			factories = Fixtures.factory(false),
-		}))
-		session:record(Fixtures.observation(60, {
-			energy = Fixtures.goodEnergy(),
-			factories = Fixtures.factory(true),
-		}))
-		local report = session:finish("Player")
-
-		assert.are.equal("factory_idle", report.primaryIssue.type)
-		assert.are.equal(true, report.primaryIssue.relatedConsequence)
-		assert.are.equal(true, reportTypes(report).energy_stall)
-		assert.are.equal(true, reportTypes(report).factory_idle)
-	end)
-
-	it("records factory idle without an energy stall", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0, { factories = Fixtures.factory(false) }))
-		session:record(Fixtures.observation(20, { factories = Fixtures.factory(false) }))
-		session:record(Fixtures.observation(25, { factories = Fixtures.factory(true) }))
-		local report = session:finish("Player")
-
-		assert.are.equal("factory_idle", report.primaryIssue.type)
-		assert.are.equal(false, report.primaryIssue.relatedConsequence)
-	end)
-
-	it("records expansion after the context control window", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0))
-		session:record(Fixtures.observation(242))
-		session:record(Fixtures.observation(270, { expansionMex = 1 }))
-		local report = session:finish("Player")
-
-		assert.are.equal("late_expansion", report.primaryIssue.type)
-		assert.are.equal(30, report.supportingEpisodes[1].duration)
-	end)
-
-	it("returns a neutral report for a normal sequence", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0))
-		session:record(Fixtures.observation(180, { expansionMex = 1 }))
-		session:record(Fixtures.observation(300, { expansionMex = 1 }))
-		local report = session:finish("Player")
-
-		assert.is_nil(report.primaryIssue)
-		assert.are.equal("no_significant_issue", report.status)
-	end)
-
-	it("does not force an issue when data is insufficient", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0))
-		local report = session:finish("Player")
-
-		assert.is_nil(report.primaryIssue)
-		assert.are.equal("insufficient_data", report.status)
-	end)
-
-	it("returns an unsupported report for another map or faction", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0, {
-			contextStatus = "unsupported",
-			contextReason = "map unsupported",
-		}))
-		local report = session:finish("Player")
-
-		assert.are.equal("unsupported", report.status)
-		assert.is_nil(report.primaryIssue)
-	end)
-
-	it("resets all episodes when the selected team changes", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0, { factories = Fixtures.factory(false) }))
-		session:record(Fixtures.observation(20, { factories = Fixtures.factory(false) }))
-		local state = session:record(Fixtures.observation(30, { teamID = 2 }))
-
+		local state = session:record(Fixtures.observation(5, { teamID = 2 }))
 		assert.are.equal("team_changed", state.lastResetReason)
-		assert.are.equal(0, state.episodeCount)
-		assert.are.equal(2, state.teamID)
-	end)
-
-	it("resets the analysis timeline on replay rewind", function()
-		local session = newSession()
-		session:record(Fixtures.observation(30, { factories = Fixtures.factory(false) }))
-		session:record(Fixtures.observation(50, { factories = Fixtures.factory(false) }))
-		local state = session:record(Fixtures.observation(5))
-
-		assert.are.equal("rewind", state.lastResetReason)
-		assert.are.equal(0, state.episodeCount)
 		assert.are.equal(1, state.sampleCount)
 	end)
 
-	it("closes an active confirmed episode at replay end", function()
+	it("resets evidence after a replay rewind", function()
 		local session = newSession()
-		session:record(Fixtures.observation(0, { factories = Fixtures.factory(false) }))
-		session:record(Fixtures.observation(20, { factories = Fixtures.factory(false) }))
-		local report = session:finish("Player")
-
-		assert.are.equal("factory_idle", report.primaryIssue.type)
-		assert.are.equal(20, report.supportingEpisodes[1].duration)
+		session:record(Fixtures.observation(30))
+		local state = session:record(Fixtures.observation(10))
+		assert.are.equal("rewind", state.lastResetReason)
+		assert.are.equal(1, state.sampleCount)
 	end)
 
-	it("ranking chooses exactly one primary issue", function()
-		local ranking = IssueRanker.rank({
-			{ type = "energy_stall", startedAt = 10, endedAt = 50, duration = 40, confidence = "confirmed" },
-			{ type = "factory_idle", startedAt = 100, endedAt = 120, duration = 20, confidence = "confirmed" },
-		}, 30)
-
-		assert.are.equal("energy_stall", ranking.primaryIssue.type)
-		assert.are.equal(2, #ranking.supportingEpisodes)
+	it("ranks at most three energy intervals by duration", function()
+		local energySummary = EnergyShortageSummary.build({
+			{ type = "energy_stall", confidence = "confirmed", startedAt = 0, endedAt = 10, duration = 10 },
+			{ type = "energy_stall", confidence = "confirmed", startedAt = 20, endedAt = 60, duration = 40 },
+			{ type = "energy_stall", confidence = "confirmed", startedAt = 70, endedAt = 100, duration = 30 },
+			{ type = "energy_stall", confidence = "confirmed", startedAt = 110, endedAt = 130, duration = 20 },
+		})
+		assert.are.equal(3, #energySummary.confirmedIntervals)
+		assert.are.equal(40, energySummary.shortage.mostSignificantInterval.duration)
 	end)
 
-	it("selects one training task for the primary issue", function()
-		local task = TrainingTaskSelector.select({ type = "factory_idle" }, context)
-
-		assert.are.equal("string", type(task))
-		assert(task:find("15") ~= nil)
-	end)
-
-	it("does not turn unknown API state into an issue", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0, {
-			energy = false,
-			factories = Fixtures.factory(false, false),
-			expansionMex = false,
-		}))
-		session:record(Fixtures.observation(20, {
-			energy = false,
-			factories = Fixtures.factory(false, false),
-			expansionMex = false,
-		}))
-		local report = session:finish("Player")
-
-		assert.is_nil(report.primaryIssue)
-		local limitations = table.concat(report.limitations, "\n")
-		assert(limitations:find("BAR data was incomplete", 1, true) ~= nil)
-	end)
-
-	it("does not report expected startup context discovery as incomplete data", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0, {
-			contextStatus = "unknown",
-			contextReason = "commander context unavailable",
-			energy = false,
-		}))
-		session:record(Fixtures.observation(2))
-		session:record(Fixtures.observation(4))
-		session:record(Fixtures.observation(6))
-		local report = session:finish("Player")
-
-		assert.are.equal("no_significant_issue", report.status)
-		local limitations = table.concat(report.limitations, "\n")
-		assert.is_nil(limitations:find("BAR data was incomplete", 1, true))
-	end)
-
-	it("builds a presentation with one issue and one next task", function()
-		local session = newSession()
-		session:record(Fixtures.observation(0, { factories = Fixtures.factory(false) }))
-		session:record(Fixtures.observation(20, { factories = Fixtures.factory(false) }))
-		local report = session:finish("Player")
-		local lines = ReplayReportPresentation.lines(report)
+	it("presents one energy result and one practice task", function()
+		local lines = ReplayReportPresentation.lines({
+			playerName = "Player",
+			mapName = "Any Map",
+			summary = "A prolonged energy shortage was confirmed.",
+			confirmedIntervals = {
+				{ type = "energy_stall", startedAt = 60, endedAt = 90, duration = 30 },
+			},
+			practiceGoal = "Keep it shorter.",
+			limitations = {},
+		})
 		local text = table.concat(lines, "\n")
-
-		assert(text:find("Main issue", 1, true) ~= nil)
-		assert(text:find("Next practice", 1, true) ~= nil)
-		assert(text:find("Player") ~= nil)
+		assert(text:find("01:00%-01:30") ~= nil)
+		assert(text:find("Keep it shorter.", 1, true) ~= nil)
 	end)
 end)

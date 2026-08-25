@@ -1,19 +1,10 @@
 local ReplayContext = {}
 
 local CONTEXT = {
-	id = "cortex_bot_ravaged_replay_v1",
-	mapName = "Ravaged Remake v1.2",
-	faction = "Cortex",
-	commanderUnitDefName = "corcom",
-	factoryUnitDefName = "corlab",
-	mexUnitDefName = "cormex",
-	expansionRadius = 900,
+	id = "energy_replay_v1",
 	sampleInterval = 2,
 	thresholds = {
-		energyEpisodeDuration = 20,
-		factoryIdleDuration = 15,
-		lateExpansionTime = 240,
-		relationWindow = 30,
+		shortageIntervalDuration = 20,
 		minimumSupportedSamples = 3,
 	},
 	energy = {

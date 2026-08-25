@@ -30,7 +30,7 @@ describe("replay widget contract", function()
 					return { 0 }
 				end,
 			},
-			Game = { mapName = "Ravaged Remake v1.2" },
+			Game = { mapName = "Example Map" },
 			UnitDefs = {},
 			gl = {
 				Color = function() end,
@@ -44,7 +44,6 @@ describe("replay widget contract", function()
 			lastReport = {
 				playerName = "Old replay",
 				mapName = "Old map",
-				faction = "Cortex",
 				summary = "SAVED_REPORT_MUST_NOT_RENDER_LIVE",
 			},
 		})
@@ -96,7 +95,7 @@ describe("replay widget contract", function()
 				GetGameFrame = function() return 0 end,
 				Echo = function(line) echoed[#echoed + 1] = line end,
 			},
-			Game = { mapName = "Ravaged Remake v1.2" },
+			Game = { mapName = "Example Map" },
 			UnitDefs = {},
 			gl = {},
 		})
@@ -107,6 +106,7 @@ describe("replay widget contract", function()
 		replayWidget:TextCommand("replaycoach report")
 
 		assert.is_nil(teamListArgument)
-		assert.is_false(table.concat(echoed, "\n"):find("report generated", 1, true) == nil)
+		local output = table.concat(echoed, "\n")
+		assert(output:find("report generated", 1, true) ~= nil, output)
 	end)
 end)

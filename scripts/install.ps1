@@ -41,32 +41,8 @@ foreach ($sourcePath in $requiredSources) {
 
 $widgetDirectory = Join-Path $barDataItem.FullName 'LuaUI\Widgets'
 $helperDirectory = Join-Path $barDataItem.FullName 'LuaUI\Include\bar_replay_coach'
-$legacyHelperDirectory = Join-Path $barDataItem.FullName `
-    (Join-Path 'LuaUI\Include' $productionFiles.LegacyHelperDirectory)
 New-Item -ItemType Directory -Force -Path $widgetDirectory | Out-Null
 New-Item -ItemType Directory -Force -Path $helperDirectory | Out-Null
-
-$removedLegacy = @()
-foreach ($legacyName in $productionFiles.LegacyEntryPoints) {
-    $legacyPath = Join-Path $widgetDirectory $legacyName
-    if (Test-Path -LiteralPath $legacyPath -PathType Leaf) {
-        Remove-Item -LiteralPath $legacyPath -Force
-        $removedLegacy += $legacyName
-    }
-}
-foreach ($legacyName in $productionFiles.LegacyHelpers) {
-    $legacyPath = Join-Path $legacyHelperDirectory $legacyName
-    if (Test-Path -LiteralPath $legacyPath -PathType Leaf) {
-        Remove-Item -LiteralPath $legacyPath -Force
-        $removedLegacy += "$($productionFiles.LegacyHelperDirectory)/$legacyName"
-    }
-}
-if (Test-Path -LiteralPath $legacyHelperDirectory -PathType Container) {
-    $remainingLegacyHelpers = @(Get-ChildItem -LiteralPath $legacyHelperDirectory -Force)
-    if ($remainingLegacyHelpers.Count -eq 0) {
-        Remove-Item -LiteralPath $legacyHelperDirectory
-    }
-}
 
 for ($index = 0; $index -lt $productionFiles.EntryPoints.Count; $index++) {
     $entryPointName = $productionFiles.EntryPoints[$index]
@@ -82,8 +58,3 @@ Write-Host 'BAR Replay Coach installed or updated.'
 Write-Host "  BAR data directory: $($barDataItem.FullName)"
 Write-Host "  Entrypoints copied: $($productionFiles.EntryPoints -join ', ')"
 Write-Host "  Production helpers copied: $($productionFiles.Helpers.Count)"
-if ($removedLegacy.Count -gt 0) {
-    Write-Host "  Legacy files removed: $($removedLegacy -join ', ')"
-} else {
-    Write-Host '  Legacy files removed: none found'
-}

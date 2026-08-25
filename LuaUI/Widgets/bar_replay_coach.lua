@@ -17,11 +17,11 @@ local CONFIG_PATH = "LuaUI/Config/bar_replay_coach.lua"
 local ReplayCollector = VFS.Include(MODULE_ROOT .. "replay_collector.lua")
 local ReplayContext = VFS.Include(MODULE_ROOT .. "replay_context.lua")
 local ReplayObservation = VFS.Include(MODULE_ROOT .. "replay_observation.lua")
-local EpisodeAggregator = VFS.Include(MODULE_ROOT .. "episode_aggregator.lua")
+local EnergyIntervalTracker = VFS.Include(MODULE_ROOT .. "energy_interval_tracker.lua")
 local HistoryBuffer = VFS.Include(MODULE_ROOT .. "history_buffer.lua")
 local EnergyStall = VFS.Include(MODULE_ROOT .. "energy_stall.lua")
-local IssueRanker = VFS.Include(MODULE_ROOT .. "issue_ranker.lua")
-local TrainingTaskSelector = VFS.Include(MODULE_ROOT .. "training_task_selector.lua")
+local EnergyShortageSummary = VFS.Include(MODULE_ROOT .. "energy_shortage_summary.lua")
+local EnergyPracticeGoal = VFS.Include(MODULE_ROOT .. "energy_practice_goal.lua")
 local ReplayReport = VFS.Include(MODULE_ROOT .. "replay_report.lua")
 local ReplayReportPresentation = VFS.Include(MODULE_ROOT .. "replay_report_presentation.lua")
 local ReplaySession = VFS.Include(MODULE_ROOT .. "replay_session.lua")
@@ -156,9 +156,9 @@ local function dependencies()
 	return {
 		HistoryBuffer = HistoryBuffer,
 		EnergyStall = EnergyStall,
-		EpisodeAggregator = EpisodeAggregator,
-		IssueRanker = IssueRanker,
-		TrainingTaskSelector = TrainingTaskSelector,
+		EnergyIntervalTracker = EnergyIntervalTracker,
+		EnergyShortageSummary = EnergyShortageSummary,
+		EnergyPracticeGoal = EnergyPracticeGoal,
 		ReplayReport = ReplayReport,
 	}
 end
@@ -196,8 +196,8 @@ local function reportLines()
 		"BAR Replay Coach",
 		"Status: " .. tostring(status),
 		"Player: " .. team,
-		"Context: " .. tostring(latestState and latestState.contextStatus or statusDetail or "unknown"),
-		"Confirmed episodes: " .. tostring(latestState and latestState.episodeCount or 0),
+		"Energy data: " .. tostring(latestState and latestState.contextStatus or statusDetail or "unknown"),
+		"Confirmed intervals: " .. tostring(latestState and latestState.confirmedIntervalCount or 0),
 		"Report: /luaui replaycoach report",
 		"Panel: /luaui replaycoach hide | show",
 	}
@@ -291,7 +291,7 @@ local function tryStartAnalysis()
 	end
 
 	playerName = teamDisplayName(targetTeamID)
-	collector = ReplayCollector.new(Spring, UnitDefs, targetTeamID)
+	collector = ReplayCollector.new(Spring, targetTeamID)
 	session = ReplaySession.new(context, dependencies())
 	displayReport = nil
 	active = true

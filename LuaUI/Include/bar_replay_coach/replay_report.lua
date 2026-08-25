@@ -1,10 +1,6 @@
 local ReplayReport = {}
 
-local EXPLANATIONS = {
-	energy_stall = "The prolonged energy shortage coincided with lost production momentum.",
-	factory_idle = "The first Bot Lab remained idle beyond the reference duration and produced no units.",
-	late_expansion = "The first expansion completed after the reference time for the supported scenario.",
-}
+local EXPLANATION = "The replay shows sustained low energy while demand exceeded income."
 
 local function copy(value)
 	if type(value) ~= "table" then
@@ -17,48 +13,48 @@ local function copy(value)
 	return result
 end
 
-function ReplayReport.build(context, state, ranking, trainingTask, playerName)
+function ReplayReport.build(context, state, energySummary, practiceGoal, playerName)
 	state = type(state) == "table" and state or {}
-	ranking = type(ranking) == "table" and ranking or {}
+	energySummary = type(energySummary) == "table" and energySummary or {}
 	local supportedSamples = type(state.supportedSamples) == "number" and state.supportedSamples or 0
 	local unknownSamples = type(state.unknownSamples) == "number" and state.unknownSamples or 0
-	local primaryIssue = ranking.primaryIssue
+	local usableSamples = math.max(0, supportedSamples - unknownSamples)
+	local shortage = energySummary.shortage
 	local status = "complete"
-	local summary = primaryIssue and primaryIssue.summary or "No significant confirmed issue was selected."
+	local summary = shortage and "A prolonged energy shortage was confirmed."
+		or "No prolonged energy shortage was confirmed."
 	if state.contextStatus == "unsupported" then
 		status = "unsupported"
-		summary = "This replay is outside the supported context."
+		summary = "Energy analysis is unavailable for this replay."
 	elseif state.contextStatus ~= "supported" then
 		status = "insufficient_data"
-		summary = "Not enough data to determine whether the replay matches the supported context."
-	elseif supportedSamples < context.thresholds.minimumSupportedSamples then
+		summary = "Not enough replay data is available for energy analysis."
+	elseif usableSamples < context.thresholds.minimumSupportedSamples then
 		status = "insufficient_data"
-		summary = "Not enough confirmed observations: at least "
+		summary = "Not enough usable energy observations: at least "
 			.. tostring(context.thresholds.minimumSupportedSamples) .. " are required."
-	elseif primaryIssue == nil then
-		status = "no_significant_issue"
+	elseif shortage == nil then
+		status = "no_shortage"
 	end
 
 	local limitations = {
-		"The report applies to the selected player and supported context.",
-		"The conclusion is based on confirmed episodes from this replay.",
+		"The report analyzes energy management for the selected player only.",
+		"It does not evaluate other parts of the match.",
 	}
 	if unknownSamples > 0 then
 		limitations[#limitations + 1] = "Some observations were excluded because BAR data was incomplete."
 	end
-
 	return {
-		kind = "replay_coaching_report",
+		kind = "energy_replay_report",
 		status = status,
 		playerName = playerName or (state.teamID and ("Team " .. tostring(state.teamID)) or "No player selected"),
 		teamID = state.teamID,
-		mapName = context.mapName,
-		faction = context.faction,
-		primaryIssue = copy(primaryIssue),
+		mapName = state.mapName or "Unknown map",
+		energyShortage = copy(shortage),
 		summary = summary,
-		supportingEpisodes = copy(ranking.supportingEpisodes or {}),
-		explanation = primaryIssue and EXPLANATIONS[primaryIssue.type] or nil,
-		trainingTask = primaryIssue and trainingTask or nil,
+		confirmedIntervals = copy(energySummary.confirmedIntervals or {}),
+		explanation = shortage and EXPLANATION or nil,
+		practiceGoal = shortage and practiceGoal or nil,
 		limitations = limitations,
 		generatedAtGameTime = state.lastGameTime,
 	}

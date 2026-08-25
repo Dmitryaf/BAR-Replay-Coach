@@ -1,11 +1,5 @@
 local ReplayReportPresentation = {}
 
-local EPISODE_LABELS = {
-	energy_stall = "Confirmed energy shortage",
-	factory_idle = "First Bot Lab idle time",
-	late_expansion = "Late first expansion",
-}
-
 local function formatTime(seconds)
 	if type(seconds) ~= "number" then
 		return "unknown"
@@ -22,21 +16,21 @@ function ReplayReportPresentation.lines(report)
 		"BAR Replay Coach",
 		"Player: " .. tostring(report.playerName or "not selected"),
 		"Map: " .. tostring(report.mapName or "unknown"),
-		"Faction: " .. tostring(report.faction or "unknown"),
 		"",
-		"Main issue",
+		"Energy analysis",
 		tostring(report.summary or "Not enough data."),
 	}
 
-	if type(report.supportingEpisodes) == "table" and #report.supportingEpisodes > 0 then
+	if type(report.confirmedIntervals) == "table" and #report.confirmedIntervals > 0 then
 		lines[#lines + 1] = ""
-		lines[#lines + 1] = "Supporting moments"
-		for i = 1, math.min(3, #report.supportingEpisodes) do
-			local episode = report.supportingEpisodes[i]
-			lines[#lines + 1] = formatTime(episode.startedAt)
-				.. "–" .. formatTime(episode.endedAt)
-				.. " — " .. tostring(EPISODE_LABELS[episode.type] or episode.type)
-				.. ", " .. tostring(math.floor((episode.duration or 0) + 0.5)) .. " sec"
+		lines[#lines + 1] = "Confirmed intervals"
+		for i = 1, math.min(3, #report.confirmedIntervals) do
+			local interval = report.confirmedIntervals[i]
+			local significance = i == 1 and " (most significant)" or ""
+			lines[#lines + 1] = formatTime(interval.startedAt)
+				.. "-" .. formatTime(interval.endedAt)
+				.. " - energy shortage" .. significance .. ", "
+				.. tostring(math.floor((interval.duration or 0) + 0.5)) .. " sec"
 		end
 	end
 
@@ -45,16 +39,16 @@ function ReplayReportPresentation.lines(report)
 		lines[#lines + 1] = "What it means"
 		lines[#lines + 1] = report.explanation
 	end
-	if type(report.trainingTask) == "string" then
+	if type(report.practiceGoal) == "string" then
 		lines[#lines + 1] = ""
 		lines[#lines + 1] = "Next practice"
-		lines[#lines + 1] = report.trainingTask
+		lines[#lines + 1] = report.practiceGoal
 	end
 	if type(report.limitations) == "table" then
 		lines[#lines + 1] = ""
 		lines[#lines + 1] = "Limitations"
 		for i = 1, #report.limitations do
-			lines[#lines + 1] = "— " .. report.limitations[i]
+			lines[#lines + 1] = "- " .. report.limitations[i]
 		end
 	end
 	return lines

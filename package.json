@@ -1,9 +1,9 @@
 {
-  "name": "bar-educational-widget",
+  "name": "bar-replay-coach",
   "version": "0.0.0",
   "private": true,
   "license": "GPL-2.0-or-later",
-  "description": "Replay analysis and training guidance for Beyond All Reason.",
+  "description": "Replay energy-shortage analysis for Beyond All Reason.",
   "scripts": {
     "test": "lua tests/run.lua",
     "check": "npm run test",

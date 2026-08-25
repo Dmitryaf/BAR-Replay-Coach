@@ -5,7 +5,7 @@
 - Windows PowerShell 5.1 or PowerShell 7+
 - Beyond All Reason
 
-Replay analysis is designed for `Ravaged Remake v1.2` with Cortex and a Cortex Bot Lab (`corlab`) as the first factory. Other scenarios produce the `unsupported` state without a coaching conclusion.
+Energy-shortage analysis works for replays where BAR exposes resource data for the selected player.
 
 In the BAR launcher, select **Open install directory**. Pass that directory to `-BarDataDir`.
 
@@ -19,7 +19,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -BarDataDir "C:\path\to\Beyond-All-Reason"
 ```
 
-Running the command again updates BAR Replay Coach and removes only known obsolete files from earlier versions. Other user widgets and unknown files are preserved.
+Running the command again updates BAR Replay Coach. Other user widgets and unknown files are preserved.
 
 ## Select a player
 
@@ -62,6 +62,6 @@ If the script cannot run, copy the widget and runtime modules listed in `scripts
 - `unsupported_mode`: a live match is open instead of a replay.
 - `team_not_selected`: create the configuration file and select a team from the panel list.
 - `team_unavailable`: the configured team is missing or is Gaia.
-- `unsupported`: the replay does not match the supported scenario. The widget is installed correctly but will not produce a coaching conclusion.
+- `unsupported`: energy analysis is unavailable for the current replay.
 - `temporarily_unavailable`: required BAR data is temporarily unavailable.
 - If the report does not appear automatically, run `/luaui replaycoach report` before closing the replay.
