@@ -55,9 +55,13 @@ describe("replay widget contract", function()
 	end)
 
 	it("can hide and show the panel without requiring an analysis session", function()
+		local echoed = {}
 		local replayWidget = loadWidget({
 			widget = {},
-			Spring = { IsReplay = function() return false end },
+			Spring = {
+				IsReplay = function() return false end,
+				Echo = function(line) echoed[#echoed + 1] = line end,
+			},
 			Game = {},
 			UnitDefs = {},
 			gl = {},
@@ -65,5 +69,44 @@ describe("replay widget contract", function()
 
 		assert.are.equal(true, replayWidget:TextCommand("replaycoach hide"))
 		assert.are.equal(true, replayWidget:TextCommand("replaycoach show"))
+		replayWidget:TextCommand("replaycoach report")
+		assert.is_false(table.concat(echoed, "\n"):find("report unavailable", 1, true) == nil)
+	end)
+
+	it("starts analysis when replay data becomes available after initialization", function()
+		local replayReady = false
+		local teamListArgument = "not called"
+		local echoed = {}
+		local replayWidget = loadWidget({
+			widget = {},
+			Spring = {
+				IsReplay = function() return replayReady end,
+				GetTeamList = function(argument)
+					teamListArgument = argument
+					return { 0, 1, 2 }
+				end,
+				GetGaiaTeamID = function() return 2 end,
+				GetPlayerList = function(teamID)
+					return teamID == 0 and { 0 } or {}
+				end,
+				GetPlayerInfo = function()
+					return "Replay Player", true, false, 0
+				end,
+				GetGameSeconds = function() return 0 end,
+				GetGameFrame = function() return 0 end,
+				Echo = function(line) echoed[#echoed + 1] = line end,
+			},
+			Game = { mapName = "Ravaged Remake v1.2" },
+			UnitDefs = {},
+			gl = {},
+		})
+
+		replayWidget:Initialize()
+		replayReady = true
+		replayWidget:Update(1)
+		replayWidget:TextCommand("replaycoach report")
+
+		assert.is_nil(teamListArgument)
+		assert.is_false(table.concat(echoed, "\n"):find("report generated", 1, true) == nil)
 	end)
 end)

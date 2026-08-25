@@ -33,6 +33,9 @@ local targetTeamID = nil
 local playerName = nil
 local active = false
 local elapsed = context.sampleInterval
+local initializationPending = true
+local initializationElapsed = 0
+local INITIALIZATION_RETRY_INTERVAL = 1
 local panelVisible = true
 local status = "initializing"
 local statusDetail = nil
@@ -75,7 +78,7 @@ local function loadConfig()
 end
 
 local function teamExists(teamID)
-	local ok, teams = safeCall(Spring and Spring.GetTeamList, -1)
+	local ok, teams = safeCall(Spring and Spring.GetTeamList)
 	if not ok or type(teams) ~= "table" then
 		return false, "team list unavailable"
 	end
@@ -122,7 +125,7 @@ local function teamDisplayName(teamID)
 end
 
 local function availableTeams()
-	local ok, teams = safeCall(Spring and Spring.GetTeamList, -1)
+	local ok, teams = safeCall(Spring and Spring.GetTeamList)
 	if not ok or type(teams) ~= "table" then
 		return nil
 	end
@@ -240,7 +243,10 @@ end
 local function generateReport(reason)
 	if session == nil then
 		status = "temporarily_unavailable"
-		statusDetail = "analysis session unavailable"
+		statusDetail = statusDetail or "analysis session unavailable"
+		if Spring and type(Spring.Echo) == "function" then
+			Spring.Echo("[BAR Replay Coach] report unavailable: " .. tostring(statusDetail))
+		end
 		return
 	end
 	displayReport = session:finish(playerName)
@@ -258,13 +264,13 @@ local function generateReport(reason)
 	end
 end
 
-function widget:Initialize()
+local function tryStartAnalysis()
 	local replayOk, isReplay = safeCall(Spring and Spring.IsReplay)
 	if not replayOk or isReplay ~= true then
 		status = "unsupported_mode"
 		statusDetail = "Replay Coach only runs during replay playback"
 		displayReport = nil
-		return
+		return false
 	end
 
 	local configError = nil
@@ -273,14 +279,15 @@ function widget:Initialize()
 		status = "team_not_selected"
 		statusDetail = configError
 		availableTeamsText = availableTeams()
-		return
+		initializationPending = false
+		return false
 	end
 	local validTeam, teamError = teamExists(targetTeamID)
 	if not validTeam then
 		status = "team_unavailable"
 		statusDetail = teamError
 		availableTeamsText = availableTeams()
-		return
+		return false
 	end
 
 	playerName = teamDisplayName(targetTeamID)
@@ -288,13 +295,27 @@ function widget:Initialize()
 	session = ReplaySession.new(context, dependencies())
 	displayReport = nil
 	active = true
+	initializationPending = false
 	status = "analyzing"
 	statusDetail = nil
 	collectObservation()
+	return true
+end
+
+function widget:Initialize()
+	tryStartAnalysis()
 end
 
 function widget:Update(dt)
 	if not active then
+		if not initializationPending then
+			return
+		end
+		initializationElapsed = initializationElapsed + (dt or 0)
+		if initializationElapsed >= INITIALIZATION_RETRY_INTERVAL then
+			initializationElapsed = 0
+			tryStartAnalysis()
+		end
 		return
 	end
 	elapsed = elapsed + (dt or 0)
