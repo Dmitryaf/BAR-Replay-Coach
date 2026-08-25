@@ -185,9 +185,6 @@ function ReplaySession:record(observation)
 		self.contextReason = observation.contextReason
 	end
 	if self.contextStatus ~= "supported" then
-		if self.contextStatus == "unknown" then
-			self.unknownSamples = self.unknownSamples + 1
-		end
 		return self:state(resetReason), nil
 	end
 

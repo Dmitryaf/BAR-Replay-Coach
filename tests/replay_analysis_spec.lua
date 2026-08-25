@@ -205,6 +205,23 @@ describe("replay analysis", function()
 		assert(limitations:find("BAR data was incomplete", 1, true) ~= nil)
 	end)
 
+	it("does not report expected startup context discovery as incomplete data", function()
+		local session = newSession()
+		session:record(Fixtures.observation(0, {
+			contextStatus = "unknown",
+			contextReason = "commander context unavailable",
+			energy = false,
+		}))
+		session:record(Fixtures.observation(2))
+		session:record(Fixtures.observation(4))
+		session:record(Fixtures.observation(6))
+		local report = session:finish("Player")
+
+		assert.are.equal("no_significant_issue", report.status)
+		local limitations = table.concat(report.limitations, "\n")
+		assert.is_nil(limitations:find("BAR data was incomplete", 1, true))
+	end)
+
 	it("builds a presentation with one issue and one next task", function()
 		local session = newSession()
 		session:record(Fixtures.observation(0, { factories = Fixtures.factory(false) }))
